@@ -1,0 +1,69 @@
+[package]
+name = "owlpicture"
+version = "0.1.0"
+edition = "2024"
+description = "Fast image viewer for Windows"
+authors = ["Snowy Owl"]
+license = "MIT"
+repository = "https://github.com/snowy-owll/OwlPicture"
+publish = false
+
+[[bin]]
+name = "OwlPicture"
+path = "src/main.rs"
+
+[dependencies]
+# Formats that Windows' own codecs (WIC) do not read, WebP for systems without
+# its extension, and the frames of animations.
+image = { version = "0.25.10", default-features = false, features = ["gif", "png", "pnm", "qoi", "tga", "webp"] }
+kamadak-exif = "0.6.2"
+
+[dependencies.windows]
+version = "0.101.0"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Networking_WinHttp",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Time",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+embed-resource = "3.0.12"
+
+[lints.rust]
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# The scaler and the decoders are unusable without optimization.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

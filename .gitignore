@@ -1,0 +1,18 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Settings written next to a program run from the project folder
+/OwlPicture.ini
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local agent settings and notes (machine-specific)
+CLAUDE.local.md
+.claude/settings.local.json

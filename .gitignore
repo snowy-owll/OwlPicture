@@ -1,5 +1,6 @@
 # Rust build output
 /target/
+/OwlPicture-*-setup.exe
 **/*.rs.bk
 *.pdb
 

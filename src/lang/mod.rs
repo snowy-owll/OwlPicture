@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use windows::Win32::Globalization::GetUserDefaultUILanguage;
 
 use crate::keys::Action;
-use crate::settings::{Language, Position, Show, Wheel};
+use crate::settings::{Backdrop, Language, Position, Show, Wheel};
 
 /// `{}` in a text is a place for `fill`.
 #[derive(Debug)]
@@ -75,6 +75,7 @@ pub struct Texts {
     pub page_about: &'static str,
     pub interface: &'static str,
     pub language: &'static str,
+    pub transparent: &'static str,
     pub as_in_windows: &'static str,
     pub wheel_heading: &'static str,
     pub start_heading: &'static str,
@@ -135,6 +136,7 @@ pub struct Texts {
     // By value
     pub action: fn(Action) -> &'static str,
     pub wheel: fn(Wheel) -> &'static str,
+    pub backdrop: fn(Backdrop) -> &'static str,
     pub show_as: fn(Show) -> &'static str,
     pub place: fn(Position) -> &'static str,
     /// The languages call themselves the same everywhere.

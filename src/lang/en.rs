@@ -2,7 +2,7 @@
 
 use super::Texts;
 use crate::keys::Action;
-use crate::settings::{Position, Show, Wheel};
+use crate::settings::{Backdrop, Position, Show, Wheel};
 
 // One text a line, however long: the test in `mod.rs` compares the languages.
 #[rustfmt::skip]
@@ -66,6 +66,7 @@ pub static TEXTS: Texts = Texts {
     page_about: "About",
     interface: "Interface",
     language: "Language",
+    transparent: "Transparent pictures",
     as_in_windows: "As in Windows",
     wheel_heading: "Mouse wheel",
     start_heading: "At the next start",
@@ -154,6 +155,7 @@ pub static TEXTS: Texts = Texts {
     ],
     action,
     wheel,
+    backdrop,
     show_as,
     place,
     language_name: super::language_name,
@@ -191,6 +193,13 @@ fn wheel(value: Wheel) -> &'static str {
         Wheel::ScrollVertical => "Scroll vertically",
         Wheel::ScrollHorizontal => "Scroll horizontally",
         Wheel::Nothing => "Nothing",
+    }
+}
+
+fn backdrop(value: Backdrop) -> &'static str {
+    match value {
+        Backdrop::Checkerboard => "On a checkerboard",
+        Backdrop::Window => "On the window background",
     }
 }
 

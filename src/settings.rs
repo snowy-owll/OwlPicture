@@ -22,6 +22,8 @@ const HEADER: &str = "\
 ;   zoom, navigate, scroll-vertical, scroll-horizontal, none
 ; [keys]  combinations separated by commas, for example: Right, Ctrl+N, MouseForward
 ;   An empty value turns the action's keys off. Without a line the default applies.
+; [picture] transparent: what is seen through transparent pictures:
+;   checkerboard, window (its own colour)
 ; [window] remember-placement, remember-fullscreen: yes or no
 ; [info] show: the name, size and so on of the picture over it:
 ;     bar (at the bottom under the mouse), overlay (always), none
@@ -66,6 +68,14 @@ choices! {
         ScrollVertical "scroll-vertical";
         ScrollHorizontal "scroll-horizontal";
         Nothing "none";
+    }
+}
+
+choices! {
+    /// What is seen through transparent pictures.
+    Backdrop backdrop {
+        Checkerboard "checkerboard";
+        Window "window";
     }
 }
 
@@ -213,6 +223,7 @@ const WHEEL_MODES: [&str; 3] = ["plain", "ctrl", "shift"];
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub language: Language,
+    pub backdrop: Backdrop,
     /// Alone, with Ctrl, with Shift.
     pub wheel: [Wheel; 3],
     /// In the order of `Action::ALL`.
@@ -240,6 +251,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             language: Language::System,
+            backdrop: Backdrop::Checkerboard,
             wheel: [Wheel::Zoom, Wheel::Navigate, Wheel::ScrollHorizontal],
             chords: Action::ALL.iter().map(|a| a.default_chords()).collect(),
             remember_placement: true,
@@ -262,6 +274,9 @@ impl Settings {
         out.language = get(text, "interface", "language")
             .and_then(Language::parse)
             .unwrap_or(out.language);
+        out.backdrop = get(text, "picture", "transparent")
+            .and_then(Backdrop::parse)
+            .unwrap_or(out.backdrop);
         for (i, key) in WHEEL_MODES.iter().enumerate() {
             if let Some(w) = get(text, "wheel", key).and_then(Wheel::parse) {
                 out.wheel[i] = w;
@@ -344,6 +359,8 @@ impl Settings {
     /// Writes what the settings window changes; returns the file's path.
     pub fn save(&self) -> io::Result<PathBuf> {
         let mut values = vec![("interface", "language", self.language.key().to_string())];
+        let backdrop = self.backdrop.key().to_string();
+        values.push(("picture", "transparent", backdrop));
         for (key, wheel) in WHEEL_MODES.iter().zip(self.wheel) {
             values.push(("wheel", *key, wheel.key().to_string()));
         }
@@ -423,10 +440,10 @@ pub fn path() -> Option<PathBuf> {
     current(beside().as_deref(), roaming().as_deref())
 }
 
-/// Not for a program installed by WinGet: the folder is WinGet's, which may
-/// clear it with an update.
+/// Not for a program put in its place by the installer: its folder is only for
+/// what the installer brings.
 fn beside() -> Option<PathBuf> {
-    if place::winget_command().is_some() {
+    if place::is_installed() {
         return None;
     }
     Some(place::program()?.with_file_name(FILE))
@@ -568,9 +585,10 @@ mod tests {
     #[test]
     fn values_are_read() {
         let s = Settings::parse(
-            "[updates]\ncheck = no\nchecked = 77\ntold = 1.2.3\n[interface]\nlanguage = RU\n[Wheel]\nPlain = Navigate\nctrl=none\n; next = Q\n[keys]\nnext = N, Escape\nclose=\nfirst = R\n",
+            "[picture]\ntransparent = Window\n[updates]\ncheck = no\nchecked = 77\ntold = 1.2.3\n[interface]\nlanguage = RU\n[Wheel]\nPlain = Navigate\nctrl=none\n; next = Q\n[keys]\nnext = N, Escape\nclose=\nfirst = R\n",
         );
         assert_eq!(s.language, Language::Russian);
+        assert_eq!(s.backdrop, Backdrop::Window);
         assert_eq!((s.check_updates, s.checked), (false, 77));
         assert_eq!(s.told, Version::parse("1.2.3"));
         assert_eq!(

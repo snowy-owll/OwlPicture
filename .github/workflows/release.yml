@@ -45,10 +45,19 @@ jobs:
           $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
           "$hash  $name.zip" | Set-Content "$name.zip.sha256"
           Get-Content "$name.zip.sha256"
+      - name: Installer
+        run: |
+          $version = $env:TAG.Substring(1)
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$version" installer\owlpicture.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $name = "OwlPicture-$version-x64-setup.exe"
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Set-Content "$name.sha256"
+          Get-Content "$name.sha256"
       - name: Draft of the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = (Get-ChildItem OwlPicture-*.zip, OwlPicture-*.zip.sha256).FullName
+          $files = (Get-ChildItem OwlPicture-*.zip, OwlPicture-*-setup.exe, OwlPicture-*.sha256).FullName
           gh release create $env:TAG $files --draft --verify-tag --generate-notes --title "OwlPicture $($env:TAG.Substring(1))"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

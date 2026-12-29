@@ -1,9 +1,14 @@
 //! Where the program is and who put it there.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
-/// The executable itself. WinGet starts programs through a link in a folder
-/// of its own, and nothing is to be kept there or tied to it.
+/// The uninstaller that `installer/owlpicture.iss` leaves beside the program.
+const UNINSTALLER: &str = "unins000.exe";
+/// Written by the installer when WinGet runs it: the name of the package.
+const PACKAGE: &str = "winget.txt";
+
+/// The executable itself, not a link it was started through.
 pub fn program() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     if !exe.is_symlink() {
@@ -23,28 +28,30 @@ fn plain(path: &Path) -> PathBuf {
     }
 }
 
-/// The command that updates the program if it was installed by WinGet.
-pub fn winget_command() -> Option<String> {
-    let id = package(&program()?)?;
-    Some(format!("winget upgrade --id {id} --exact"))
+/// Whether this copy was put here by the installer, not unpacked.
+pub fn is_installed() -> bool {
+    program().is_some_and(|p| p.with_file_name(UNINSTALLER).exists())
 }
 
-/// The package a program belongs to, by the name of the folder WinGet makes
-/// for it: `WinGet\Packages\Author.Program_Source_1234\`.
-fn package(program: &Path) -> Option<String> {
-    let parts: Vec<_> = program
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy())
-        .collect();
-    let is = |i: usize, name: &str| parts[i].eq_ignore_ascii_case(name);
-    let i = (1..parts.len()).find(|&i| is(i - 1, "WinGet") && is(i, "Packages"))?;
-    // The program is in the folder, not the folder itself.
-    parts.get(i + 2)?;
-    let (id, _) = parts[i + 1].split_once('_')?;
-    // It becomes a part of a command: nothing but what an identifier has.
+/// The command that updates the program if it was installed by WinGet.
+pub fn winget_command() -> Option<&'static str> {
+    static COMMAND: OnceLock<Option<String>> = OnceLock::new();
+    COMMAND
+        .get_or_init(|| {
+            let file = program()?.with_file_name(PACKAGE);
+            let text = std::fs::read_to_string(file).ok()?;
+            Some(format!("winget upgrade --id {} --exact", package(&text)?))
+        })
+        .as_deref()
+}
+
+/// The name of a package. It becomes a part of a command: nothing is let
+/// through but what a name has.
+fn package(text: &str) -> Option<&str> {
+    let id = text.trim();
     let plain = |c: char| c.is_ascii_alphanumeric() || ".-+".contains(c);
     let right = id.contains('.') && !id.starts_with('-') && id.chars().all(plain);
-    right.then(|| id.to_string())
+    right.then_some(id)
 }
 
 #[cfg(test)]
@@ -53,29 +60,21 @@ mod tests {
 
     #[test]
     fn packages() {
-        let of = |p: &str| package(Path::new(p));
-        let owl = Some("SnowyOwl.OwlPicture".to_string());
-        assert_eq!(
-            of(
-                r"C:\Users\я\AppData\Local\Microsoft\WinGet\Packages\SnowyOwl.OwlPicture_Microsoft.Winget.Source_8wekyb3d8bbwe\OwlPicture.exe"
-            ),
-            owl
-        );
-        assert_eq!(
-            of(r"C:\Program Files\winget\packages\SnowyOwl.OwlPicture__x\sub\OwlPicture.exe"),
-            owl
-        );
-        for other in [
-            r"D:\Programs\OwlPicture\OwlPicture.exe",
-            r"C:\WinGet\Packages\OwlPicture.exe",
-            r"C:\WinGet\Links\A.B_c\OwlPicture.exe",
-            r"C:\WinGet\Packages\A.B\OwlPicture.exe",
-            r"C:\WinGet\Packages\A.B & calc_x\OwlPicture.exe",
-            r"C:\WinGet\Packages\--a.b_x\OwlPicture.exe",
-            "",
-        ] {
-            assert_eq!(of(other), None, "{other}");
+        let owl = Some("SnowyOwl.OwlPicture");
+        assert_eq!(package("SnowyOwl.OwlPicture"), owl);
+        assert_eq!(package("SnowyOwl.OwlPicture\r\n"), owl);
+        for other in ["", "OwlPicture", "A.B & calc", "--a.b", "A.B\nC.D"] {
+            assert_eq!(package(other), None, "{other}");
         }
+    }
+
+    /// The installer and the program agree on the names.
+    #[test]
+    fn the_installer_leaves_these_files() {
+        let script = include_str!("../installer/owlpicture.iss");
+        assert!(script.contains(&format!(r"{{app}}\{PACKAGE}")));
+        // Inno Setup names the uninstaller itself, in the program's folder.
+        assert!(!script.contains("UninstallFilesDir"));
     }
 
     #[test]

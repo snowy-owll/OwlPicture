@@ -37,7 +37,7 @@ use crate::meta::{Row, dimensions_text, size_text};
 use crate::overlay::{self, Ground, Hot, News, Overlay};
 use crate::place;
 use crate::render::{self, Pyramid};
-use crate::settings::{Placement, Settings, Show, Wheel};
+use crate::settings::{Backdrop, Placement, Settings, Show, Wheel};
 use crate::style::{self, BACKGROUND, DIM, PANEL, TEXT, first_chord, inside};
 use crate::update::{self, Status, Version, WM_CHECKED};
 use crate::view::{Size, Turn, View};
@@ -820,7 +820,7 @@ impl App {
                 area,
                 dpi,
                 &title,
-                place::winget_command().as_deref(),
+                place::winget_command(),
                 hot,
             );
         }
@@ -840,7 +840,10 @@ impl App {
                 pixels,
                 turn,
                 self.view.place(size, area),
-                background,
+                render::Ground {
+                    color: background,
+                    board: self.settings.backdrop == Backdrop::Checkerboard,
+                },
             ),
             None => {
                 canvas.pixels().fill(background);
@@ -1030,7 +1033,7 @@ fn answer(window: HWND, part: News) {
     };
     if part == News::Open && version.is_some() {
         match place::winget_command() {
-            Some(c) => copied(window, clipboard::copy_text(window, &c), t().update_copied),
+            Some(c) => copied(window, clipboard::copy_text(window, c), t().update_copied),
             None => update::open_page(version),
         }
     }

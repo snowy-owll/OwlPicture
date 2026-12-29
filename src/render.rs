@@ -169,8 +169,17 @@ fn taps(range: Range<i32>, len: i32, n: usize, flip: bool, step: usize, smooth: 
         .collect()
 }
 
+/// What is seen where the picture is not.
+#[derive(Debug, Clone, Copy)]
+pub struct Ground {
+    pub color: u32,
+    /// Whether a transparent picture has a checkerboard behind it instead of
+    /// the colour.
+    pub board: bool,
+}
+
 /// Draws `picture` at `place` into the left `area` (width, height) of `out`,
-/// whose rows are `stride` pixels long, over `background`.
+/// whose rows are `stride` pixels long, over `ground`.
 pub fn draw(
     out: &mut [u32],
     stride: usize,
@@ -178,7 +187,7 @@ pub fn draw(
     picture: &Pyramid,
     turn: Turn,
     place: Place,
-    background: u32,
+    ground: Ground,
 ) {
     let (aw, ah) = area;
     let clip = |start: i32, len: i32, area: usize| {
@@ -217,11 +226,11 @@ pub fn draw(
             let y = (first + i) as i32;
             let line = &mut line[..aw];
             if !ys.contains(&y) || xs.is_empty() {
-                line.fill(background);
+                line.fill(ground.color);
                 continue;
             }
-            line[..xs.start as usize].fill(background);
-            line[xs.end as usize..].fill(background);
+            line[..xs.start as usize].fill(ground.color);
+            line[xs.end as usize..].fill(ground.color);
             let v = &ty[(y - ys.start) as usize];
             let line = &mut line[xs.start as usize..xs.end as usize];
             if plain {
@@ -248,7 +257,12 @@ pub fn draw(
             if !opaque {
                 for (x, out) in line.iter_mut().enumerate() {
                     let x = x as i32 + xs.start;
-                    *out = over(*out, checker(x, y));
+                    let behind = if ground.board {
+                        checker(x, y)
+                    } else {
+                        ground.color
+                    };
+                    *out = over(*out, behind);
                 }
             }
         }
@@ -294,8 +308,37 @@ mod tests {
 
     fn show(p: &Pyramid, turn: Turn, place: Place, area: (usize, usize)) -> Vec<u32> {
         let mut out = vec![1; area.0 * area.1];
-        draw(&mut out, area.0, area, p, turn, place, 7);
+        let ground = Ground {
+            color: 7,
+            board: true,
+        };
+        draw(&mut out, area.0, area, p, turn, place, ground);
         out
+    }
+
+    #[test]
+    fn transparent_pictures_show_the_board_or_the_ground() {
+        // Nothing, half of white, and black.
+        let p = picture(3, 1, |x, _| [0, 0x8080_8080, 0xFF00_0000][x]);
+        let place = Place {
+            x: 0,
+            y: 0,
+            w: 3,
+            h: 1,
+            scale: 1.0,
+        };
+        for (board, expect) in [
+            (true, [0xFFFF_FFFF, 0xFFFF_FFFF, 0xFF00_0000]),
+            (false, [0xFF1E_1E1E, 0xFF8F_8F8F, 0xFF00_0000]),
+        ] {
+            let ground = Ground {
+                color: 0xFF1E_1E1E,
+                board,
+            };
+            let mut out = [0; 3];
+            draw(&mut out, 3, (3, 1), &p, Turn::from_exif(1), place, ground);
+            assert_eq!(out, expect, "{board}");
+        }
     }
 
     #[test]

@@ -9,7 +9,7 @@
 
 A fast image viewer for Windows. It is on the screen at once and gone at once:
 plain Win32, no GUI framework, no graphics device to start. One executable of
-under 2 MB, nothing to install.
+under 2 MB, with an installer or without.
 
 <p align="center"><img src="docs/images/en/viewer.webp" alt="A picture with the toolbar and the information bar" width="900"></p>
 
@@ -31,19 +31,21 @@ under 2 MB, nothing to install.
 
 ## Install
 
-1. Download the zip from the [latest release](https://github.com/snowy-owll/OwlPicture/releases/latest)
-   and unpack it to any folder.
+1. Download `…-setup.exe` from the [latest release](https://github.com/snowy-owll/OwlPicture/releases/latest)
+   and run it. It adds the program to the Start menu. Or take the zip and unpack
+   it to any folder.
 2. Start `OwlPicture.exe`, press F12 and choose **General → Open pictures with
    this program** to open pictures with a double click.
 
 The program is not signed yet, so Windows SmartScreen may warn about an unknown
 publisher at the first start: **More info → Run anyway**. The release has a
-SHA-256 checksum next to the zip to compare the download with.
+SHA-256 checksum next to each file to compare the download with.
 
 Windows 10 or 11, 64-bit. No administrator rights are needed.
 
-To remove the program, press **Remove** next to that same setting if you used
-it, and delete the folder.
+An installed program is removed in the settings of Windows, like any other. For an
+unpacked one, press **Remove** next to that same setting if you used it, and
+delete the folder.
 
 ## Keys
 
@@ -80,7 +82,7 @@ HEIC, AVIF, JPEG XL and camera raw open when Windows has the matching codec
 <p align="center"><img src="docs/images/en/settings.png" alt="The settings window" width="700"></p>
 
 They are kept in `OwlPicture.ini` next to the program if it can be written
-there, otherwise, and always for a program installed by WinGet, in
+there, otherwise, and always for an installed program, in
 `%APPDATA%\OwlPicture`. The file can be edited by hand.
 
 ## Network
@@ -100,11 +102,14 @@ cargo build --release
 cargo test
 ```
 
+The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php) by
+`installer/owlpicture.iss`.
+
 `--bench` closes the program once the first picture is on the screen, for timing
 the start. After a change of the dependencies run `python scripts/licenses.py`.
 
 A release is made by GitHub: change the version in `Cargo.toml` and
-`assets/owlpicture.rc`, push a tag like `v0.1.0`, and publish the draft that
+`assets/owlpicture.rc`, push a tag like `v0.1.1`, and publish the draft that
 appears among the releases.
 
 ## License

@@ -22,7 +22,9 @@ use crate::menu;
 use crate::meta;
 use crate::overlay::{self, Info};
 use crate::place;
-use crate::settings::{self, FONT_SIZES, Language, Position, Settings, Show, Wheel, color_text};
+use crate::settings::{
+    self, Backdrop, FONT_SIZES, Language, Position, Settings, Show, Wheel, color_text,
+};
 use crate::style::{self, inside};
 use crate::update::{self, Status, Version};
 
@@ -56,6 +58,7 @@ impl Page {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum List {
     Language,
+    Backdrop,
     Wheel(usize),
     Show,
     Position,
@@ -71,6 +74,7 @@ impl List {
         let own = |t: &str| t.to_string();
         match self {
             List::Language => Language::ALL.iter().map(|v| own(v.title())).collect(),
+            List::Backdrop => Backdrop::ALL.iter().map(|v| own(v.title())).collect(),
             List::Wheel(_) => Wheel::ALL.iter().map(|v| own(v.title())).collect(),
             List::Show => Show::ALL.iter().map(|v| own(v.title())).collect(),
             List::Position => Position::ALL.iter().map(|v| own(v.title())).collect(),
@@ -89,6 +93,7 @@ impl List {
     fn title(self, now: &Settings) -> String {
         match self {
             List::Language => now.language.title().to_string(),
+            List::Backdrop => now.backdrop.title().to_string(),
             List::Wheel(i) => now.wheel[i].title().to_string(),
             List::Show => now.show.title().to_string(),
             List::Position => now.look.position.title().to_string(),
@@ -101,6 +106,7 @@ impl List {
     fn choose(self, to: &mut Settings, i: usize, title: &str) {
         match self {
             List::Language => to.language = Language::ALL[i],
+            List::Backdrop => to.backdrop = Backdrop::ALL[i],
             List::Wheel(mode) => to.wheel[mode] = Wheel::ALL[i],
             List::Show => to.show = Show::ALL[i],
             List::Position => to.look.position = Position::ALL[i],
@@ -360,6 +366,7 @@ impl Dialog {
     fn general(&mut self, y: &mut i32, targets: &mut Vec<(Target, RECT)>) {
         self.heading(t().interface, y);
         self.list(style::GLOBE, t().language, List::Language, y, targets);
+        self.list(style::DROP, t().transparent, List::Backdrop, y, targets);
         self.heading(t().wheel_heading, y);
         for (i, title) in t().wheel_modes.iter().enumerate() {
             self.list(style::MOUSE, title, List::Wheel(i), y, targets);
@@ -1006,8 +1013,7 @@ impl Dialog {
         let (text, color) = if self.note.is_empty() {
             let place = settings::path().map_or_else(
                 || {
-                    let winget = place::winget_command().is_some();
-                    let text = if winget {
+                    let text = if place::is_installed() {
                         t().settings_roaming
                     } else {
                         t().settings_place
@@ -1392,7 +1398,7 @@ extern "system" fn dialog_proc(window: HWND, msg: u32, wparam: WPARAM, lparam: L
     match with(|d| d.to_open.take()).flatten() {
         Some(Opened::Windows) => associate::choose_in_windows(window),
         Some(Opened::Page(version)) => match place::winget_command() {
-            Some(command) if version.is_some() => copy_command(window, &command),
+            Some(command) if version.is_some() => copy_command(window, command),
             _ => update::open_page(version),
         },
         None => {}
